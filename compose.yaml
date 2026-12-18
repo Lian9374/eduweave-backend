@@ -1,0 +1,121 @@
+name: eduweave
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16-bookworm@sha256:074426f828739ebf16d1f67451d784117337662be1b699f255346cfbfbb7f281
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-eduweave}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-placeholder}
+      POSTGRES_DB: ${POSTGRES_DB:-eduweave}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: &minio_image ${MINIO_IMAGE:-dappros/minio:RELEASE.2025-09-07T16-13-09Z@sha256:624bad2fe79a8613aa3c5c9b765ebcab365080b8445cf1b05c357cc7753725f0}
+    command: ["server", "/data"]
+    environment: &minio_credentials
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-eduweave-local}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-local-minio-placeholder}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  minio-init:
+    image: *minio_image
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mc alias set eduweave http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "eduweave/$$S3_BUCKET"
+        mc anonymous set none "eduweave/$$S3_BUCKET"
+    environment:
+      <<: *minio_credentials
+      S3_BUCKET: ${S3_BUCKET:-eduweave-materials}
+    depends_on:
+      minio:
+        condition: service_healthy
+
+  api:
+    build: ./api
+    environment: &app_environment
+      REDIS_URL: redis://redis:6379/0
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_URL: ${EMBEDDING_URL:-}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      RAG_MODEL: ${RAG_MODEL:-}
+      RAG_URL: ${RAG_URL:-}
+      RAG_API_KEY: ${RAG_API_KEY:-}
+      AGENT_MODEL: ${AGENT_MODEL:-}
+      AGENT_URL: ${AGENT_URL:-}
+      AGENT_API_KEY: ${AGENT_API_KEY:-}
+      NEO4J_URL: http://neo4j:7474
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-local-neo4j-placeholder}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-eduweave}:${POSTGRES_PASSWORD:-local-placeholder}@postgres:5432/${POSTGRES_DB:-eduweave}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      WORKFLOW_DEMO_ENABLED: ${WORKFLOW_DEMO_ENABLED:-false}
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET:-eduweave-materials}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-eduweave-local}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-local-minio-placeholder}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/live', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  neo4j:
+    image: ${NEO4J_IMAGE:-neo4j:5.26.35-community}
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-local-neo4j-placeholder}
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 128m
+      NEO4J_dbms_usage__report_enabled: "false"
+    volumes:
+      - neo4j_data:/data
+    healthcheck:
+      test: ["CMD", "bash", "-c", "true >/dev/tcp/127.0.0.1/7474"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  worker:
+    build: ./api
+    environment: *app_environment
+    command: ["celery", "-A", "eduweave.worker", "worker", "-B", "--schedule=/tmp/eduweave-beat", "--concurrency=2", "--loglevel=INFO"]
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+
+volumes:
+  postgres_data:
+  minio_data:
+  neo4j_data:

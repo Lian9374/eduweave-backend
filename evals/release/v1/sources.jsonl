@@ -1,0 +1,40 @@
+{"passage":"outbox-1","chapter":"outbox","scenario":"Library reservations","text":"Write the reservation row and its outbox event in one database transaction. A rollback removes both writes."}
+{"passage":"outbox-2","chapter":"outbox","scenario":"Library reservations","text":"An outbox relay sends unpublished rows and marks them afterward. A crash after sending can produce a duplicate delivery."}
+{"passage":"outbox-3","chapter":"outbox","scenario":"Library reservations","text":"The receiver records the event identifier with the business change; a repeated identifier returns the prior outcome."}
+{"passage":"outbox-4","chapter":"outbox","scenario":"Library reservations","text":"Watch age of the oldest unpublished outbox row. A healthy request rate does not prove the relay is current."}
+{"passage":"contract-1","chapter":"contract","scenario":"Transit ticket contracts","text":"A new optional ticket field is backward compatible only when older consumers ignore unknown fields."}
+{"passage":"contract-2","chapter":"contract","scenario":"Transit ticket contracts","text":"Deploy readers that accept both ticket shapes before enabling producers to send only the new shape."}
+{"passage":"contract-3","chapter":"contract","scenario":"Transit ticket contracts","text":"A contract test uses representative consumer messages and checks decoding and semantics before deployment."}
+{"passage":"contract-4","chapter":"contract","scenario":"Transit ticket contracts","text":"Track legacy-field reads before deleting an old field. Keep a migration window for lagging consumers."}
+{"passage":"bulkhead-1","chapter":"bulkhead","scenario":"Municipal booking resources","text":"A municipal booking service uses separate pools for appointment search and confirmation tasks."}
+{"passage":"bulkhead-2","chapter":"bulkhead","scenario":"Municipal booking resources","text":"Each pool has a finite queue; when full it rejects new tasks with a clear retry signal."}
+{"passage":"bulkhead-3","chapter":"bulkhead","scenario":"Municipal booking resources","text":"Keep a concurrent-confirmation limit per pool and measure queue delay separately from execution time."}
+{"passage":"bulkhead-4","chapter":"bulkhead","scenario":"Municipal booking resources","text":"A pool boundary contains saturation but cannot repair slow downstream work; investigate the dependency as well."}
+{"passage":"tenancy-1","chapter":"tenancy","scenario":"Research workspace isolation","text":"Derive the tenant from authenticated workspace membership whenever a project request arrives."}
+{"passage":"tenancy-2","chapter":"tenancy","scenario":"Research workspace isolation","text":"Match the record's tenant in the data query before loading content. A valid project identifier alone grants no access."}
+{"passage":"tenancy-3","chapter":"tenancy","scenario":"Research workspace isolation","text":"Include the tenant key in cache keys so two workspaces with the same label cannot share cached results."}
+{"passage":"tenancy-4","chapter":"tenancy","scenario":"Research workspace isolation","text":"Audit access denials with a request identifier and fixed reason code, without recording project contents."}
+{"passage":"tracing-1","chapter":"tracing","scenario":"Museum ticket traces","text":"Pass a trace identifier across services and start a child span for each downstream museum ticket request."}
+{"passage":"tracing-2","chapter":"tracing","scenario":"Museum ticket traces","text":"Measure elapsed time on each span and compare queue wait with remote execution time."}
+{"passage":"tracing-3","chapter":"tracing","scenario":"Museum ticket traces","text":"Record the error category on a failed span. Do not include raw customer notes as trace attributes."}
+{"passage":"tracing-4","chapter":"tracing","scenario":"Museum ticket traces","text":"Trace sampling reduces observation volume. A missing sampled trace cannot prove a request did not execute."}
+{"passage":"migration-1","chapter":"migration","scenario":"Image archive cutover","text":"Copy old archive rows into the new catalog, then replay changes recorded since the copy started."}
+{"passage":"migration-2","chapter":"migration","scenario":"Image archive cutover","text":"Compare row counts and selected content digests for each archive segment before enabling new reads."}
+{"passage":"migration-3","chapter":"migration","scenario":"Image archive cutover","text":"Switch the archive write owner in one controlled step; two active writers can overwrite each other's changes."}
+{"passage":"migration-4","chapter":"migration","scenario":"Image archive cutover","text":"Define a rollback boundary before cutover. After new-only writes, a rollback requires reverse synchronization."}
+{"passage":"facade-1","chapter":"facade","scenario":"Campus timetable read facade","text":"A timetable read facade selects a versioned adapter without changing its caller-facing response contract."}
+{"passage":"facade-2","chapter":"facade","scenario":"Campus timetable read facade","text":"Run shadow reads against the replacement adapter. Compare responses without serving shadow data to students."}
+{"passage":"facade-3","chapter":"facade","scenario":"Campus timetable read facade","text":"Expose a small canary group to new reads and compare error rate and latency before widening exposure."}
+{"passage":"facade-4","chapter":"facade","scenario":"Campus timetable read facade","text":"Roll back read routing with the feature flag and retain the old adapter during the evaluation window."}
+{"passage":"quota-1","chapter":"quota","scenario":"Art studio request budgets","text":"Allocate a fixed studio budget per account and reset it at the published time boundary."}
+{"passage":"quota-2","chapter":"quota","scenario":"Art studio request budgets","text":"Check the available budget atomically before starting a costly render. Concurrent requests must share one counter."}
+{"passage":"quota-3","chapter":"quota","scenario":"Art studio request budgets","text":"Return an explicit limit response with reset guidance when no budget remains."}
+{"passage":"quota-4","chapter":"quota","scenario":"Art studio request budgets","text":"Measure rejected and completed renders separately. A drop in completions alone does not prove the quota is the cause."}
+{"passage":"slo-1","chapter":"slo","scenario":"Public map response objectives","text":"The map team's availability objective counts eligible successful requests divided by eligible requests."}
+{"passage":"slo-2","chapter":"slo","scenario":"Public map response objectives","text":"Measure an error budget over a stated observation window and use the same exclusions in both numerator and denominator."}
+{"passage":"slo-3","chapter":"slo","scenario":"Public map response objectives","text":"Compare recent error-budget burn with a longer baseline before escalating a brief spike."}
+{"passage":"slo-4","chapter":"slo","scenario":"Public map response objectives","text":"Synthetic probes use defined routes. Report their coverage before generalizing to all map traffic."}
+{"passage":"secrets-1","chapter":"secrets","scenario":"Field station key rotation","text":"Read the field station signing credential from a restricted store at runtime, with separate credentials per environment."}
+{"passage":"secrets-2","chapter":"secrets","scenario":"Field station key rotation","text":"During rotation, distribute the new verification public key before switching the active signing key."}
+{"passage":"secrets-3","chapter":"secrets","scenario":"Field station key rotation","text":"Retain the previous verification key only for a documented overlap window so existing messages can still verify."}
+{"passage":"secrets-4","chapter":"secrets","scenario":"Field station key rotation","text":"Record key version and verification outcome, never the signing credential itself, in field station logs."}

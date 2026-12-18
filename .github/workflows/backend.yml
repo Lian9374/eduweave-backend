@@ -1,0 +1,37 @@
+name: Backend CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: eduweave-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate Compose configuration
+        run: |
+          docker compose --env-file .env.demo.example config --format json | python scripts/check_compose_config.py --demo
+      - name: Start dependencies and migrate
+        run: |
+          docker compose --env-file .env.demo.example up -d --wait postgres neo4j redis
+          docker compose --env-file .env.demo.example run --rm --build api python -m alembic upgrade head
+          docker compose --env-file .env.demo.example run --rm api python -m alembic check
+      - name: Lint backend
+        run: docker compose --env-file .env.demo.example run --rm api python -m ruff check .
+      - name: Run backend integration tests
+        run: |
+          docker compose --env-file .env.demo.example run --rm api sh -c 'EDUWEAVE_TEST_DATABASE_URL="$DATABASE_URL" EDUWEAVE_TEST_S3=1 EDUWEAVE_TEST_NEO4J=1 python -m pytest -q -rs'
+      - name: Capture service logs on failure
+        if: failure()
+        run: docker compose --env-file .env.demo.example logs --no-color
+      - name: Clean up test services
+        if: always()
+        run: docker compose --env-file .env.demo.example down --volumes
